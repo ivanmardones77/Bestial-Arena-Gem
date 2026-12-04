@@ -24,7 +24,21 @@ import vfxParryClash from '../assets/images/vfx_parry_clash_24_1796417609513.jpg
 import vfxDustBlood from '../assets/images/vfx_dust_blood_24_1796417610940.jpg';
 import vfxSparksShockwave from '../assets/images/vfx_sparks_shockwave_24_1796417611871.jpg';
 
-import type { Fighter, Particle } from './types';
+import barbarianPortraitRaw from '../assets/images/barbarian_portrait_1796423103203.jpg';
+import atlasBarbarianLocomotion from '../assets/images/atlas_barbarian_locomotion_24_1796423103538.jpg';
+import atlasBarbarianSlashes from '../assets/images/atlas_barbarian_slashes_24_1796423105411.jpg';
+import atlasBarbarianThrustHighLow from '../assets/images/atlas_barbarian_thrust_high_low_24_1796423107422.jpg';
+import atlasBarbarianBlocksDodge from '../assets/images/atlas_barbarian_blocks_dodge_24_1796423107344.jpg';
+import atlasBarbarianJumpHitKo from '../assets/images/atlas_barbarian_jump_hit_ko_24_1796423107680.jpg';
+
+import princessPortraitRaw from '../assets/images/princess_portrait_1796423356326.jpg';
+import atlasPrincessLocomotion from '../assets/images/atlas_princess_locomotion_24_1796423357906.jpg';
+import atlasPrincessSlashes from '../assets/images/atlas_princess_slashes_24_1796423358442.jpg';
+import atlasPrincessThrustHighLow from '../assets/images/atlas_princess_thrust_high_low_24_1796423358412.jpg';
+import atlasPrincessBlocksDodge from '../assets/images/atlas_princess_blocks_dodge_24_1796423359222.jpg';
+import atlasPrincessJumpHitKo from '../assets/images/atlas_princess_jump_hit_ko_24_1796423359497.jpg';
+
+import type { CharacterId, Fighter, Particle } from './types';
 
 export type SheetKey =
   | 'playerIdleWalkRun'
@@ -47,7 +61,17 @@ export type SheetKey =
   | 'vfxSlashesAnime'
   | 'vfxParryClash'
   | 'vfxDustBlood'
-  | 'vfxSparksShockwave';
+  | 'vfxSparksShockwave'
+  | 'barbarianLocomotion'
+  | 'barbarianSlashes'
+  | 'barbarianThrustHighLow'
+  | 'barbarianBlocksDodge'
+  | 'barbarianJumpHitKo'
+  | 'princessLocomotion'
+  | 'princessSlashes'
+  | 'princessThrustHighLow'
+  | 'princessBlocksDodge'
+  | 'princessJumpHitKo';
 
 interface SheetConfig {
   url: string;
@@ -77,6 +101,16 @@ const SHEET_CONFIGS: Record<SheetKey, SheetConfig> = {
   vfxParryClash: { url: vfxParryClash, bgMode: 'black', anchorMode: 'center' },
   vfxDustBlood: { url: vfxDustBlood, bgMode: 'white', anchorMode: 'center' },
   vfxSparksShockwave: { url: vfxSparksShockwave, bgMode: 'black', anchorMode: 'center' },
+  barbarianLocomotion: { url: atlasBarbarianLocomotion, bgMode: 'white', anchorMode: 'feet' },
+  barbarianSlashes: { url: atlasBarbarianSlashes, bgMode: 'white', anchorMode: 'feet' },
+  barbarianThrustHighLow: { url: atlasBarbarianThrustHighLow, bgMode: 'white', anchorMode: 'feet' },
+  barbarianBlocksDodge: { url: atlasBarbarianBlocksDodge, bgMode: 'white', anchorMode: 'feet' },
+  barbarianJumpHitKo: { url: atlasBarbarianJumpHitKo, bgMode: 'white', anchorMode: 'feet' },
+  princessLocomotion: { url: atlasPrincessLocomotion, bgMode: 'white', anchorMode: 'feet' },
+  princessSlashes: { url: atlasPrincessSlashes, bgMode: 'white', anchorMode: 'feet' },
+  princessThrustHighLow: { url: atlasPrincessThrustHighLow, bgMode: 'white', anchorMode: 'feet' },
+  princessBlocksDodge: { url: atlasPrincessBlocksDodge, bgMode: 'white', anchorMode: 'feet' },
+  princessJumpHitKo: { url: atlasPrincessJumpHitKo, bgMode: 'white', anchorMode: 'feet' },
 };
 
 export interface SpriteFrame {
@@ -91,12 +125,16 @@ export interface SpriteBank {
   ready: boolean;
   sheets: Partial<Record<SheetKey, SpriteFrame[]>>;
   rivalPortraitDataUrl: string | null;
+  barbarianPortraitDataUrl: string | null;
+  princessPortraitDataUrl: string | null;
 }
 
 const bank: SpriteBank = {
   ready: false,
   sheets: {},
   rivalPortraitDataUrl: null,
+  barbarianPortraitDataUrl: null,
+  princessPortraitDataUrl: null,
 };
 
 let loadPromise: Promise<void> | null = null;
@@ -510,6 +548,70 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+function stripGridDividerLines(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  cols: number,
+  rows: number
+) {
+  const full = ctx.getImageData(0, 0, width, height).data;
+  const colsToClear: number[] = [];
+  const rowsToClear: number[] = [];
+
+  for (let c = 0; c <= cols; c++) {
+    const approx = Math.round((c * width) / cols);
+    const radius = Math.round(width * 0.035);
+    for (let x = Math.max(0, approx - radius); x <= Math.min(width - 1, approx + radius); x++) {
+      let darkCount = 0;
+      let samples = 0;
+      for (let y = 0; y < height; y += 3) {
+        const off = (y * width + x) * 4;
+        const max = Math.max(full[off], full[off + 1], full[off + 2]);
+        const min = Math.min(full[off], full[off + 1], full[off + 2]);
+        if (max < 195 && max - min < 42) {
+          darkCount += 1;
+        }
+        samples += 1;
+      }
+      if (samples > 0 && darkCount / samples > 0.68) {
+        colsToClear.push(x);
+      }
+    }
+  }
+
+  for (let r = 0; r <= rows; r++) {
+    const approx = Math.round((r * height) / rows);
+    const radius = Math.round(height * 0.035);
+    for (let y = Math.max(0, approx - radius); y <= Math.min(height - 1, approx + radius); y++) {
+      let darkCount = 0;
+      let samples = 0;
+      for (let x = 0; x < width; x += 3) {
+        const off = (y * width + x) * 4;
+        const max = Math.max(full[off], full[off + 1], full[off + 2]);
+        const min = Math.min(full[off], full[off + 1], full[off + 2]);
+        if (max < 195 && max - min < 42) {
+          darkCount += 1;
+        }
+        samples += 1;
+      }
+      if (samples > 0 && darkCount / samples > 0.68) {
+        rowsToClear.push(y);
+      }
+    }
+  }
+
+  if (colsToClear.length > 0 || rowsToClear.length > 0) {
+    ctx.fillStyle = '#FFFFFF';
+    for (const x of colsToClear) {
+      ctx.fillRect(Math.max(0, x - 1), 0, 3, height);
+    }
+    for (const y of rowsToClear) {
+      ctx.fillRect(0, Math.max(0, y - 1), width, 3);
+    }
+  }
+}
+
 async function sliceSheet(config: SheetConfig): Promise<SpriteFrame[]> {
   const img = await loadImage(config.url);
   const targetW = Math.min(img.naturalWidth, 2100);
@@ -524,6 +626,9 @@ async function sliceSheet(config: SheetConfig): Promise<SpriteFrame[]> {
 
   const cols = 6;
   const rows = 4;
+  if (config.bgMode === 'white') {
+    stripGridDividerLines(ctx, targetW, targetH, cols, rows);
+  }
   const { colBounds, rowBounds } = findGridBoundaries(ctx, targetW, targetH, cols, rows, config.bgMode);
   const frames: SpriteFrame[] = [];
 
@@ -560,16 +665,24 @@ export function preloadSpriteSheets(): Promise<void> {
   if (loadPromise) return loadPromise;
   loadPromise = (async () => {
     const entries = Object.entries(SHEET_CONFIGS) as Array<[SheetKey, SheetConfig]>;
-    const [portraitRes, ...sheetResults] = await Promise.allSettled([
+    const [rivalRes, barbRes, princessRes, ...sheetResults] = await Promise.allSettled([
       extractTransparentPortrait(rivalPortraitUrlRaw),
+      extractTransparentPortrait(barbarianPortraitRaw),
+      extractTransparentPortrait(princessPortraitRaw),
       ...entries.map(async ([key, config]) => {
         const frames = await sliceSheet(config);
         return [key, frames] as const;
       }),
     ]);
 
-    if (portraitRes.status === 'fulfilled') {
-      bank.rivalPortraitDataUrl = portraitRes.value;
+    if (rivalRes.status === 'fulfilled') {
+      bank.rivalPortraitDataUrl = rivalRes.value;
+    }
+    if (barbRes.status === 'fulfilled') {
+      bank.barbarianPortraitDataUrl = barbRes.value;
+    }
+    if (princessRes.status === 'fulfilled') {
+      bank.princessPortraitDataUrl = princessRes.value;
     }
 
     for (const res of sheetResults) {
@@ -905,9 +1018,193 @@ function selectRivalSprite(f: Fighter, globalTick: number): SpriteFrame | null {
   return pickFrame('rivalIdleWalkRun', 0);
 }
 
+function selectBarbarianSprite(f: Fighter, globalTick: number): SpriteFrame | null {
+  if (f.state === 'idle') {
+    const idleSeq = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1];
+    const idx = idleSeq[Math.floor(globalTick / 6) % idleSeq.length];
+    return pickFrame('barbarianLocomotion', idx);
+  }
+  if (f.state === 'walk') {
+    if (f.pace === 3) {
+      return pickFrame('barbarianLocomotion', 12 + (Math.floor(globalTick / 4) % 6));
+    }
+    const div = f.pace === 2 ? 5 : 7;
+    return pickFrame('barbarianLocomotion', 6 + (Math.floor(globalTick / div) % 6));
+  }
+  if (f.state === 'crouch') {
+    return pickFrame('barbarianLocomotion', 18 + Math.min(2, Math.floor(f.stateTick / 4)));
+  }
+  if (f.state === 'slide') {
+    return pickFrame('barbarianLocomotion', 21 + Math.min(2, Math.floor(f.stateTick / 4)));
+  }
+  if (f.state === 'jump') {
+    if (f.vy > 7) return pickFrame('barbarianJumpHitKo', 0);
+    if (f.vy > 2) return pickFrame('barbarianJumpHitKo', 1);
+    if (f.vy > -3) return pickFrame('barbarianJumpHitKo', 2);
+    if (f.y > 32) return pickFrame('barbarianJumpHitKo', 4);
+    return pickFrame('barbarianJumpHitKo', 5);
+  }
+  if (f.state === 'parry') {
+    const progress = Math.min(0.999, f.stateTick / 24);
+    if (f.parryHeight === 'high') {
+      return pickFrame('barbarianBlocksDodge', Math.floor(progress * 6));
+    }
+    if (f.parryHeight === 'low') {
+      return pickFrame('barbarianBlocksDodge', 12 + Math.floor(progress * 6));
+    }
+    return pickFrame('barbarianBlocksDodge', 6 + Math.floor(progress * 6));
+  }
+  if (f.state === 'parryCounter') {
+    return pickFrame('barbarianBlocksDodge', 21 + (Math.floor(f.stateTick / 6) % 3));
+  }
+  if (f.state === 'dodge') {
+    return pickFrame('barbarianBlocksDodge', 18 + Math.min(2, Math.floor(f.stateTick / 5)));
+  }
+  if (f.state === 'shove') {
+    return pickFrame('barbarianThrustHighLow', 18 + Math.min(2, Math.floor(f.stateTick / 6)));
+  }
+  if (f.state === 'guardBroken') {
+    return pickFrame('barbarianJumpHitKo', 6 + Math.min(5, Math.floor(f.stateTick / 3)));
+  }
+  if (f.state === 'hitstun') {
+    return pickFrame('barbarianJumpHitKo', 12 + Math.min(5, Math.floor(f.stateTick / 3)));
+  }
+  if (f.state === 'ko') {
+    return pickFrame('barbarianJumpHitKo', 18 + Math.min(5, Math.floor(f.stateTick / 4)));
+  }
+  if (f.state === 'attack' && f.activeMove) {
+    const m = f.activeMove;
+    const total = m.startup + m.active + m.recovery;
+    const progress = Math.min(0.999, f.stateTick / Math.max(1, total));
+
+    if (m.kind === 'combo1') {
+      return pickFrame('barbarianSlashes', Math.floor(progress * 6));
+    }
+    if (m.kind === 'combo2') {
+      return pickFrame('barbarianSlashes', 6 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'combo3' || m.kind === 'finisher') {
+      return pickFrame('barbarianSlashes', 12 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'heavy') {
+      return pickFrame('barbarianSlashes', 18 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'thrust') {
+      return pickFrame('barbarianThrustHighLow', Math.floor(progress * 6));
+    }
+    if (m.kind === 'high') {
+      return pickFrame('barbarianThrustHighLow', 6 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'low') {
+      return pickFrame('barbarianThrustHighLow', 12 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'plunge') {
+      return pickFrame('barbarianThrustHighLow', 21 + Math.min(2, Math.floor(progress * 3)));
+    }
+  }
+  return pickFrame('barbarianLocomotion', 0);
+}
+
+function selectPrincessSprite(f: Fighter, globalTick: number): SpriteFrame | null {
+  if (f.state === 'idle') {
+    const idleSeq = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1];
+    const idx = idleSeq[Math.floor(globalTick / 6) % idleSeq.length];
+    return pickFrame('princessLocomotion', idx);
+  }
+  if (f.state === 'walk') {
+    if (f.pace === 3) {
+      return pickFrame('princessLocomotion', 12 + (Math.floor(globalTick / 4) % 6));
+    }
+    const div = f.pace === 2 ? 5 : 7;
+    return pickFrame('princessLocomotion', 6 + (Math.floor(globalTick / div) % 6));
+  }
+  if (f.state === 'crouch') {
+    return pickFrame('princessLocomotion', 18 + Math.min(2, Math.floor(f.stateTick / 4)));
+  }
+  if (f.state === 'slide') {
+    return pickFrame('princessLocomotion', 21 + Math.min(2, Math.floor(f.stateTick / 4)));
+  }
+  if (f.state === 'jump') {
+    if (f.vy > 7) return pickFrame('princessJumpHitKo', 0);
+    if (f.vy > 2) return pickFrame('princessJumpHitKo', 1);
+    if (f.vy > -3) return pickFrame('princessJumpHitKo', 2);
+    if (f.y > 32) return pickFrame('princessJumpHitKo', 4);
+    return pickFrame('princessJumpHitKo', 5);
+  }
+  if (f.state === 'parry') {
+    const progress = Math.min(0.999, f.stateTick / 24);
+    if (f.parryHeight === 'high') {
+      return pickFrame('princessBlocksDodge', Math.floor(progress * 6));
+    }
+    if (f.parryHeight === 'low') {
+      return pickFrame('princessBlocksDodge', 12 + Math.floor(progress * 6));
+    }
+    return pickFrame('princessBlocksDodge', 6 + Math.floor(progress * 6));
+  }
+  if (f.state === 'parryCounter') {
+    return pickFrame('princessBlocksDodge', 21 + (Math.floor(f.stateTick / 6) % 3));
+  }
+  if (f.state === 'dodge') {
+    return pickFrame('princessBlocksDodge', 18 + Math.min(2, Math.floor(f.stateTick / 5)));
+  }
+  if (f.state === 'shove') {
+    return pickFrame('princessThrustHighLow', 18 + Math.min(2, Math.floor(f.stateTick / 6)));
+  }
+  if (f.state === 'guardBroken') {
+    return pickFrame('princessJumpHitKo', 6 + Math.min(5, Math.floor(f.stateTick / 3)));
+  }
+  if (f.state === 'hitstun') {
+    return pickFrame('princessJumpHitKo', 12 + Math.min(5, Math.floor(f.stateTick / 3)));
+  }
+  if (f.state === 'ko') {
+    return pickFrame('princessJumpHitKo', 18 + Math.min(5, Math.floor(f.stateTick / 4)));
+  }
+  if (f.state === 'attack' && f.activeMove) {
+    const m = f.activeMove;
+    const total = m.startup + m.active + m.recovery;
+    const progress = Math.min(0.999, f.stateTick / Math.max(1, total));
+
+    if (m.kind === 'combo1') {
+      return pickFrame('princessSlashes', Math.floor(progress * 6));
+    }
+    if (m.kind === 'combo2') {
+      return pickFrame('princessSlashes', 6 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'combo3' || m.kind === 'finisher') {
+      return pickFrame('princessSlashes', 12 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'heavy') {
+      return pickFrame('princessSlashes', 18 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'thrust') {
+      return pickFrame('princessThrustHighLow', Math.floor(progress * 6));
+    }
+    if (m.kind === 'high') {
+      return pickFrame('princessThrustHighLow', 6 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'low') {
+      return pickFrame('princessThrustHighLow', 12 + Math.floor(progress * 6));
+    }
+    if (m.kind === 'plunge') {
+      return pickFrame('princessThrustHighLow', 21 + Math.min(2, Math.floor(progress * 3)));
+    }
+  }
+  return pickFrame('princessLocomotion', 0);
+}
+
+export function getCharacterReferenceFrame(character: CharacterId): SpriteFrame | undefined {
+  if (character === 'demon') return bank.sheets.rivalIdleWalkRun?.[0];
+  if (character === 'barbarian') return bank.sheets.barbarianLocomotion?.[0];
+  if (character === 'princess') return bank.sheets.princessLocomotion?.[0];
+  return bank.sheets.playerIdleWalkRun?.[0];
+}
+
 export function selectFighterSprite(f: Fighter, globalTick: number): SpriteFrame | null {
   if (!bank.ready) return null;
-  return f.id === 'player' ? selectPlayerSprite(f, globalTick) : selectRivalSprite(f, globalTick);
+  if (f.character === 'barbarian') return selectBarbarianSprite(f, globalTick);
+  if (f.character === 'princess') return selectPrincessSprite(f, globalTick);
+  if (f.character === 'demon') return selectRivalSprite(f, globalTick);
+  return selectPlayerSprite(f, globalTick);
 }
 
 export interface SlashSpriteDrawSpec {
@@ -919,6 +1216,7 @@ export interface SlashSpriteDrawSpec {
   flipY: boolean;
   alpha: number;
   tintCrimson: boolean;
+  tintAzure?: boolean;
 }
 
 export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
@@ -927,7 +1225,8 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
   const t = f.stateTick;
   if (t < m.startup || t >= m.startup + m.active) return null;
 
-  const isPlayer = f.id === 'player';
+  const isDemon = f.character === 'demon';
+  const isPrincess = f.character === 'princess';
   const progress = Math.min(0.999, (t - m.startup) / Math.max(1, m.active));
   const fade = Math.max(0.45, 1 - progress * 0.45);
 
@@ -942,7 +1241,8 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
       rotation: 0,
       flipY: false,
       alpha: 0.95 * fade,
-      tintCrimson: !isPlayer,
+      tintCrimson: isDemon,
+      tintAzure: isPrincess,
     };
   }
 
@@ -957,11 +1257,12 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
       rotation: m.kind === 'plunge' ? 0.35 : 0.05,
       flipY: false,
       alpha: 0.96 * fade,
-      tintCrimson: !isPlayer,
+      tintCrimson: isDemon,
+      tintAzure: isPrincess,
     };
   }
 
-  const baseIdx = isPlayer ? 0 : 6;
+  const baseIdx = isDemon ? 6 : 0;
   const frame = pickFrame('vfxSlashesAnime', baseIdx + Math.floor(progress * 5));
   if (!frame) return null;
 
@@ -975,6 +1276,7 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
       flipY: false,
       alpha: 0.92 * fade,
       tintCrimson: false,
+      tintAzure: isPrincess,
     };
   }
   if (m.kind === 'low') {
@@ -987,6 +1289,7 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
       flipY: true,
       alpha: 0.92 * fade,
       tintCrimson: false,
+      tintAzure: isPrincess,
     };
   }
   if (m.kind === 'combo2') {
@@ -999,6 +1302,7 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
       flipY: true,
       alpha: 0.92 * fade,
       tintCrimson: false,
+      tintAzure: isPrincess,
     };
   }
   if (m.kind === 'combo3') {
@@ -1011,6 +1315,7 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
       flipY: false,
       alpha: 0.95 * fade,
       tintCrimson: false,
+      tintAzure: isPrincess,
     };
   }
   return {
@@ -1022,13 +1327,14 @@ export function selectSlashVfxFrame(f: Fighter): SlashSpriteDrawSpec | null {
     flipY: false,
     alpha: 0.92 * fade,
     tintCrimson: false,
+    tintAzure: isPrincess,
   };
 }
 
 export function selectParryBarrierVfxFrame(f: Fighter): { frame: SpriteFrame; alpha: number; offsetY: number } | null {
   if (!bank.ready || f.state !== 'parry' || f.parryWindowTicks <= 0) return null;
   const progress = Math.min(0.999, f.stateTick / 16);
-  const baseIdx = f.id === 'player' ? 0 : 6;
+  const baseIdx = f.character === 'demon' ? 6 : 0;
   const frame = pickFrame('vfxParryClash', baseIdx + Math.floor(progress * 5));
   if (!frame) return null;
   const offsetY = f.parryHeight === 'high' ? -154 : f.parryHeight === 'low' ? -54 : -106;
@@ -1055,7 +1361,7 @@ export function selectChargeGlintVfxFrame(f: Fighter): { frame: SpriteFrame; tar
   return {
     frame,
     targetSize: 60 + progress * 58,
-    tintCrimson: f.id !== 'player',
+    tintCrimson: f.character === 'demon',
   };
 }
 

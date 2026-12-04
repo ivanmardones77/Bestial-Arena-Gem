@@ -3,12 +3,19 @@ import { Pause, Play, RotateCcw, Settings, Shield, Swords } from 'lucide-react';
 import { OptionsModal } from './components/OptionsModal';
 import { TouchControls, type VirtualButtonId } from './components/TouchControls';
 import { arenaAudio } from './game/audio';
-import { createDuelState, emptyInput, stepDuel } from './game/engine';
+import { CHARACTER_NAMES, createDuelState, emptyInput, stepDuel } from './game/engine';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, preloadBackdrop, renderArena } from './game/renderer';
 import { getSpriteBank, preloadSpriteSheets } from './game/sprites';
-import type { AIStyle, DuelState, GameOptions, GamePhase, InputSnapshot, Pace } from './game/types';
+import type { AIStyle, CharacterId, DuelState, GameOptions, GamePhase, InputSnapshot, Pace } from './game/types';
 
 const KNIGHT_PORTRAIT_URL = '/assets/aistudio/Caballero_medieval_con_capa_burdeos_y_espada_334cdc4c.png';
+
+const ROSTER: Array<{ id: CharacterId; label: string; weapon: string }> = [
+  { id: 'knight', label: 'Caballero', weapon: 'Espada' },
+  { id: 'barbarian', label: 'Bárbaro', weapon: 'Gran Hacha' },
+  { id: 'princess', label: 'Princesa', weapon: 'Espada Real' },
+  { id: 'demon', label: 'Demoníaco', weapon: 'Mandoble' },
+];
 
 const AI_STYLES: Array<{ id: AIStyle; label: string; desc: string }> = [
   { id: 'balanced', label: 'Equilibrado', desc: 'Alterna distancia, estocadas y paradas medidas.' },
@@ -57,6 +64,8 @@ function snapshotFromDuel(d: DuelState): HudSnapshot {
 export function App() {
   const [phase, setPhase] = useState<GamePhase>('TITLE_MENU');
   const [aiStyle, setAiStyle] = useState<AIStyle>('balanced');
+  const [playerChar, setPlayerChar] = useState<CharacterId>('princess');
+  const [enemyChar, setEnemyChar] = useState<CharacterId>('demon');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [isTouchViewport, setIsTouchViewport] = useState(false);
   const [options, setOptions] = useState<GameOptions>({
@@ -67,10 +76,12 @@ export function App() {
     customAtlasNames: [],
   });
 
-  const duelRef = useRef<DuelState>(createDuelState('balanced', 47));
+  const duelRef = useRef<DuelState>(createDuelState('balanced', 47, 'princess', 'demon'));
   const [hud, setHud] = useState<HudSnapshot>(() => snapshotFromDuel(duelRef.current));
 
   const [rivalPortraitUrl, setRivalPortraitUrl] = useState<string | null>(null);
+  const [barbarianPortraitUrl, setBarbarianPortraitUrl] = useState<string | null>(null);
+  const [princessPortraitUrl, setPrincessPortraitUrl] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const keysDownRef = useRef<Set<string>>(new Set());
@@ -123,12 +134,26 @@ export function App() {
       if (bank.rivalPortraitDataUrl) {
         setRivalPortraitUrl(bank.rivalPortraitDataUrl);
       }
+      if (bank.barbarianPortraitDataUrl) {
+        setBarbarianPortraitUrl(bank.barbarianPortraitDataUrl);
+      }
+      if (bank.princessPortraitDataUrl) {
+        setPrincessPortraitUrl(bank.princessPortraitDataUrl);
+      }
       drawFrame();
     });
     return () => {
       active = false;
     };
   }, [drawFrame]);
+
+  useEffect(() => {
+    if (phase === 'TITLE_MENU') {
+      duelRef.current = createDuelState(aiStyle, 47, playerChar, enemyChar);
+      setHud(snapshotFromDuel(duelRef.current));
+      drawFrame();
+    }
+  }, [phase, aiStyle, playerChar, enemyChar, drawFrame]);
 
   useEffect(() => {
     arenaAudio.setConfig(options.muted, options.volume);
@@ -145,10 +170,20 @@ export function App() {
     return () => window.removeEventListener('resize', detectTouch);
   }, []);
 
+  const getPortraitForCharacter = useCallback(
+    (charId: CharacterId): string | null => {
+      if (charId === 'knight') return KNIGHT_PORTRAIT_URL;
+      if (charId === 'barbarian') return barbarianPortraitUrl;
+      if (charId === 'princess') return princessPortraitUrl;
+      return rivalPortraitUrl;
+    },
+    [barbarianPortraitUrl, princessPortraitUrl, rivalPortraitUrl]
+  );
+
   const startNewDuel = useCallback(
-    (style: AIStyle = aiStyle) => {
+    (style: AIStyle = aiStyle, pChar: CharacterId = playerChar, eChar: CharacterId = enemyChar) => {
       const seed = (Date.now() & 0xffff) || 47;
-      duelRef.current = createDuelState(style, seed);
+      duelRef.current = createDuelState(style, seed, pChar, eChar);
       keysDownRef.current.clear();
       virtualHeldRef.current.clear();
       prevVirtualRef.current.clear();
@@ -156,7 +191,7 @@ export function App() {
       setPhase('PLAYING');
       requestAnimationFrame(drawFrame);
     },
-    [aiStyle, drawFrame]
+    [aiStyle, playerChar, enemyChar, drawFrame]
   );
 
   const togglePause = useCallback(() => {
@@ -428,14 +463,18 @@ export function App() {
             >
               {/* Player Health */}
               <div className="flex items-center gap-3">
-                <img
-                  src={KNIGHT_PORTRAIT_URL}
-                  alt="Caballero Errante"
-                  className="w-10 h-10 rounded-lg object-cover object-top border border-amber-500/60 bg-slate-900 shrink-0"
-                />
+                {getPortraitForCharacter(playerChar) ? (
+                  <img
+                    src={getPortraitForCharacter(playerChar)!}
+                    alt={CHARACTER_NAMES[playerChar]}
+                    className="w-10 h-10 rounded-lg object-cover object-top border border-amber-500/60 bg-slate-900 shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg border border-amber-500/60 bg-slate-900 shrink-0" />
+                )}
                 <div className="flex-1 flex flex-col gap-1.5 min-w-0">
                   <div className="flex items-center justify-between text-xs gap-2">
-                    <span className="font-semibold text-amber-300 truncate">Caballero</span>
+                    <span className="font-semibold text-amber-300 truncate">{CHARACTER_NAMES[playerChar]}</span>
                     <span className="font-mono tabular-nums text-slate-300 whitespace-nowrap">
                       {hud.playerHp}/{hud.playerMaxHp} PV · {PACE_LABELS[hud.pace]}
                     </span>
@@ -456,7 +495,7 @@ export function App() {
               {/* Center Match Info */}
               <div className="flex flex-col items-center justify-center text-center">
                 <div className="text-xs text-slate-400">
-                  Rival: <span className="text-slate-200 font-medium">{rivalStyleLabel}</span> ·{' '}
+                  IA: <span className="text-slate-200 font-medium">{rivalStyleLabel}</span> ·{' '}
                   <span className="font-mono tabular-nums">{durationSec}s</span>
                 </div>
                 {hud.enemyHp === 1 && !hud.winner && (
@@ -473,7 +512,7 @@ export function App() {
                     <span className="font-mono tabular-nums text-slate-300 whitespace-nowrap">
                       {hud.enemyHp}/{hud.enemyMaxHp} PV
                     </span>
-                    <span className="font-semibold text-red-400 truncate">Caballero Demoníaco</span>
+                    <span className="font-semibold text-red-400 truncate">{CHARACTER_NAMES[enemyChar]}</span>
                   </div>
                   <div className="grid grid-cols-5 gap-1.5" aria-label={`Salud del rival: ${hud.enemyHp} de ${hud.enemyMaxHp}`}>
                     {Array.from({ length: hud.enemyMaxHp }).map((_, idx) => {
@@ -489,10 +528,10 @@ export function App() {
                     })}
                   </div>
                 </div>
-                {rivalPortraitUrl ? (
+                {getPortraitForCharacter(enemyChar) ? (
                   <img
-                    src={rivalPortraitUrl}
-                    alt="Caballero Demoníaco"
+                    src={getPortraitForCharacter(enemyChar)!}
+                    alt={CHARACTER_NAMES[enemyChar]}
                     className="w-10 h-10 rounded-lg object-cover object-top border border-red-500/60 bg-slate-900 shrink-0 -scale-x-100"
                   />
                 ) : (
@@ -514,30 +553,115 @@ export function App() {
             {/* Title Menu Overlay */}
             {phase === 'TITLE_MENU' && (
               <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E14]/95 via-[#0B0E14]/75 to-[#0B0E14]/65 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-                <div className="w-full max-w-3xl rounded-xl bg-[#131924]/95 border border-slate-700/80 p-5 sm:p-7 shadow-2xl flex flex-col md:flex-row gap-6 items-center">
-                  <div className="hidden md:flex w-44 shrink-0 flex-col items-center">
+                <div className="w-full max-w-4xl rounded-xl bg-[#131924]/95 border border-slate-700/80 p-5 sm:p-6 shadow-2xl flex flex-col md:flex-row gap-5 items-center">
+                  <div className="hidden md:flex w-44 shrink-0 flex-col items-center gap-2">
                     <div className="w-44 h-64 rounded-lg overflow-hidden bg-gradient-to-b from-slate-800/70 to-[#0B0E14] border border-slate-700/70 flex items-end justify-center p-1">
-                      <img
-                        src={KNIGHT_PORTRAIT_URL}
-                        alt="Caballero de capa burdeos"
-                        className="w-full h-full object-contain"
-                      />
+                      {getPortraitForCharacter(playerChar) ? (
+                        <img
+                          src={getPortraitForCharacter(playerChar)!}
+                          alt={CHARACTER_NAMES[playerChar]}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <div className="w-full h-full" />
+                      )}
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs font-semibold text-amber-300">{CHARACTER_NAMES[playerChar]}</div>
+                      <div className="text-[11px] text-slate-400">
+                        vs {CHARACTER_NAMES[enemyChar]}
+                      </div>
                     </div>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-xs text-amber-400 font-medium tracking-wide">
                       Edición independiente 1P contra IA · 5 PV
                     </div>
-                    <h1 className="mt-1 font-display text-2xl sm:text-4xl font-bold text-slate-100 leading-tight">
+                    <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-slate-100 leading-tight">
                       Bestial Arena 0.1
                     </h1>
-                    <p className="mt-1 text-sm text-slate-300">
-                      El Claustro Olvidado — duelo de acero con parada de precisión por pulsación, estocadas y remate final.
+                    <p className="mt-1 text-xs sm:text-sm text-slate-300">
+                      El Claustro Olvidado — elige luchador, rival y estilo de combate con 3 bloqueos animados y remate final.
                     </p>
 
+                    {/* Character Selection (Player & Rival) */}
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <div className="text-xs font-semibold text-amber-300 mb-1.5">Tu luchador</div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {ROSTER.map((ch) => {
+                            const selected = playerChar === ch.id;
+                            const thumb = getPortraitForCharacter(ch.id);
+                            return (
+                              <button
+                                key={ch.id}
+                                type="button"
+                                onClick={() => setPlayerChar(ch.id)}
+                                className={`p-2 rounded-lg border text-left transition-colors flex items-center gap-2 ${
+                                  selected
+                                    ? 'bg-amber-600/20 border-amber-500 text-slate-100'
+                                    : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700'
+                                }`}
+                              >
+                                {thumb ? (
+                                  <img
+                                    src={thumb}
+                                    alt={ch.label}
+                                    className="w-7 h-7 rounded object-cover object-top bg-slate-950 shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-7 h-7 rounded bg-slate-800 shrink-0" />
+                                )}
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold truncate">{ch.label}</div>
+                                  <div className="text-[10px] text-slate-400 truncate">{ch.weapon}</div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-xs font-semibold text-red-400 mb-1.5">Rival IA</div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {ROSTER.map((ch) => {
+                            const selected = enemyChar === ch.id;
+                            const thumb = getPortraitForCharacter(ch.id);
+                            return (
+                              <button
+                                key={ch.id}
+                                type="button"
+                                onClick={() => setEnemyChar(ch.id)}
+                                className={`p-2 rounded-lg border text-left transition-colors flex items-center gap-2 ${
+                                  selected
+                                    ? 'bg-red-600/20 border-red-500 text-slate-100'
+                                    : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700'
+                                }`}
+                              >
+                                {thumb ? (
+                                  <img
+                                    src={thumb}
+                                    alt={ch.label}
+                                    className="w-7 h-7 rounded object-cover object-top bg-slate-950 shrink-0 -scale-x-100"
+                                  />
+                                ) : (
+                                  <div className="w-7 h-7 rounded bg-slate-800 shrink-0" />
+                                )}
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold truncate">{ch.label}</div>
+                                  <div className="text-[10px] text-slate-400 truncate">{ch.weapon}</div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
                   {/* AI Style Selector */}
-                  <div className="mt-5">
-                    <div className="text-xs font-semibold text-slate-300 mb-2">
+                  <div className="mt-3.5">
+                    <div className="text-xs font-semibold text-slate-300 mb-1.5">
                       Estilo de rival IA
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -548,14 +672,14 @@ export function App() {
                             key={style.id}
                             type="button"
                             onClick={() => setAiStyle(style.id)}
-                            className={`text-left p-3 rounded-lg border transition-colors ${
+                            className={`text-left p-2.5 rounded-lg border transition-colors ${
                               selected
                                 ? 'bg-amber-600/20 border-amber-500 text-slate-100'
                                 : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700'
                             }`}
                           >
-                            <div className="text-sm font-semibold">{style.label}</div>
-                            <div className="mt-1 text-xs text-slate-400 leading-snug">{style.desc}</div>
+                            <div className="text-xs font-semibold">{style.label}</div>
+                            <div className="mt-0.5 text-[11px] text-slate-400 leading-snug">{style.desc}</div>
                           </button>
                         );
                       })}
@@ -563,12 +687,12 @@ export function App() {
                   </div>
 
                   {/* Quick Control Summary */}
-                  <div className="mt-5 pt-4 border-t border-slate-800/90 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs text-slate-300">
+                  <div className="mt-3.5 pt-3 border-t border-slate-800/90 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-[11px] text-slate-300">
                     <div><span className="font-mono text-amber-300">A/D · ←/→</span> Desplazar</div>
                     <div><span className="font-mono text-amber-300">Espacio</span> Salto</div>
                     <div><span className="font-mono text-amber-300">S / ↓</span> Agacharse</div>
                     <div><span className="font-mono text-amber-300">J</span> Ataque / Combo</div>
-                    <div><span className="font-mono text-sky-300">K / Mayús+K / S+K</span> Bloqueos (Med/Alt/Baj)</div>
+                    <div><span className="font-mono text-sky-300">K / Mayús+K / S+K</span> Bloqueos</div>
                     <div><span className="font-mono text-amber-300">I</span> Estocada</div>
                     <div><span className="font-mono text-amber-300">L</span> Esquiva</div>
                     <div><span className="font-mono text-amber-300">Mayús+J/I</span> Fuerte / Alto</div>
@@ -578,10 +702,10 @@ export function App() {
                     <div><span className="font-mono text-amber-300">1 / 2 / 3</span> Ritmo · <span className="font-mono text-amber-300">P</span> Pausa</div>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => startNewDuel(aiStyle)}
+                      onClick={() => startNewDuel(aiStyle, playerChar, enemyChar)}
                       className="px-6 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold transition-colors whitespace-nowrap"
                     >
                       Iniciar Duelo

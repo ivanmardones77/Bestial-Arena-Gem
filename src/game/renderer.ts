@@ -1,5 +1,6 @@
 import { ARENA_WIDTH } from './engine';
 import {
+  getCharacterReferenceFrame,
   getSpriteBank,
   selectChargeGlintVfxFrame,
   selectFighterSprite,
@@ -137,6 +138,7 @@ function drawCenteredSpriteFrame(
     alpha?: number;
     screenBlend?: boolean;
     tintCrimson?: boolean;
+    tintAzure?: boolean;
   }
 ) {
   const maxDim = Math.max(1, Math.max(frame.width, frame.height));
@@ -158,6 +160,8 @@ function drawCenteredSpriteFrame(
   }
   if (options?.tintCrimson) {
     ctx.filter = 'hue-rotate(-38deg) saturate(1.45) brightness(0.96)';
+  } else if (options?.tintAzure) {
+    ctx.filter = 'hue-rotate(175deg) saturate(1.35) brightness(1.12)';
   }
   ctx.drawImage(
     frame.canvas,
@@ -174,7 +178,8 @@ function drawFighterWithEffects(
   f: Fighter,
   globalTick: number,
   showHitboxes: boolean,
-  recordTrail: boolean
+  recordTrail: boolean,
+  isMirrorEnemy = false
 ) {
   const isPlayer = f.id === 'player';
   const baseX = f.x;
@@ -197,9 +202,9 @@ function drawFighterWithEffects(
   const frame = selectFighterSprite(f, globalTick);
 
   if (bank.ready && frame) {
-    const idleRef = isPlayer ? bank.sheets.playerIdleWalkRun?.[0] : bank.sheets.rivalIdleWalkRun?.[0];
+    const idleRef = getCharacterReferenceFrame(f.character);
     const refHeight = idleRef ? idleRef.height : 200;
-    const targetIdlePx = isPlayer ? 204 : 214;
+    const targetIdlePx = f.character === 'princess' ? 198 : f.character === 'knight' ? 204 : 214;
     const scale = targetIdlePx / Math.max(80, refHeight);
 
     const deform = getPoseDeformation(f, globalTick);
@@ -251,9 +256,14 @@ function drawFighterWithEffects(
       ctx.scale(ghost.facing * ghost.sx, ghost.sy);
       ctx.rotate(ghost.tilt);
       ctx.globalAlpha = gAlpha;
-      ctx.filter = isPlayer
-        ? 'sepia(0.8) saturate(2.5) hue-rotate(-10deg) brightness(1.15)'
-        : 'sepia(0.9) saturate(3.2) hue-rotate(-45deg) brightness(0.95)';
+      ctx.filter =
+        f.character === 'demon'
+          ? 'sepia(0.9) saturate(3.2) hue-rotate(-45deg) brightness(0.95)'
+          : f.character === 'barbarian'
+            ? 'sepia(0.85) saturate(2.8) hue-rotate(-18deg) brightness(1.08)'
+            : f.character === 'princess'
+              ? 'sepia(0.6) saturate(2.6) hue-rotate(175deg) brightness(1.18)'
+              : 'sepia(0.8) saturate(2.5) hue-rotate(-10deg) brightness(1.15)';
       ctx.drawImage(
         ghost.frame.canvas,
         -ghost.frame.anchorX * ghost.scale,
@@ -276,6 +286,9 @@ function drawFighterWithEffects(
 
     if (f.invulnTicks > 0) {
       ctx.globalAlpha = 0.68;
+    }
+    if (isMirrorEnemy) {
+      ctx.filter = 'hue-rotate(-22deg) saturate(1.18) brightness(0.92)';
     }
 
     ctx.drawImage(frame.canvas, ox, oy, drawW, drawH);
@@ -322,6 +335,7 @@ function drawFighterWithEffects(
           alpha: slashVfx.alpha,
           screenBlend: true,
           tintCrimson: slashVfx.tintCrimson,
+          tintAzure: slashVfx.tintAzure,
         }
       );
     }
@@ -521,13 +535,14 @@ export function renderArena(
   drawCourtyardAtmosphere(ctx, state.tick);
 
   // Draw fighters (active attacker in front!)
+  const isMirror = state.playerCharacter === state.enemyCharacter;
   const playerAttacking = state.player.state === 'attack';
   if (playerAttacking) {
-    drawFighterWithEffects(ctx, state.enemy, state.tick, showHitboxes, tickChanged);
-    drawFighterWithEffects(ctx, state.player, state.tick, showHitboxes, tickChanged);
+    drawFighterWithEffects(ctx, state.enemy, state.tick, showHitboxes, tickChanged, isMirror);
+    drawFighterWithEffects(ctx, state.player, state.tick, showHitboxes, tickChanged, false);
   } else {
-    drawFighterWithEffects(ctx, state.player, state.tick, showHitboxes, tickChanged);
-    drawFighterWithEffects(ctx, state.enemy, state.tick, showHitboxes, tickChanged);
+    drawFighterWithEffects(ctx, state.player, state.tick, showHitboxes, tickChanged, false);
+    drawFighterWithEffects(ctx, state.enemy, state.tick, showHitboxes, tickChanged, isMirror);
   }
 
   // Generated Anime VFX Sprite Effects (Parry clashes, Blood splatters, Sparks, Dust clouds, Shockwaves, Wind streaks)

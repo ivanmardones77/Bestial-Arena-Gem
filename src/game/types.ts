@@ -6,6 +6,8 @@ export type GamePhase = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY';
 
 export type BlockHeight = 'high' | 'mid' | 'low';
 
+export type CharacterId = 'knight' | 'demon' | 'barbarian' | 'princess';
+
 export type FighterState =
   | 'idle'
   | 'walk'
@@ -75,6 +77,7 @@ export interface InputSnapshot {
 
 export interface Fighter {
   id: 'player' | 'enemy';
+  character: CharacterId;
   name: string;
   x: number;
   y: number;
@@ -140,6 +143,8 @@ export interface FloatingCallout {
 export interface DuelState {
   tick: number;
   aiStyle: AIStyle;
+  playerCharacter: CharacterId;
+  enemyCharacter: CharacterId;
   player: Fighter;
   enemy: Fighter;
   hitstopTicks: number;

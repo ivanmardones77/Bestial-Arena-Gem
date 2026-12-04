@@ -2,6 +2,7 @@ import { arenaAudio } from './audio';
 import type {
   AIStyle,
   BlockHeight,
+  CharacterId,
   DuelState,
   Fighter,
   InputSnapshot,
@@ -222,10 +223,23 @@ export const MOVES: Record<MoveKind, MoveSpec> = {
   },
 };
 
-export function createFighter(id: 'player' | 'enemy', x: number, facing: 1 | -1): Fighter {
+export const CHARACTER_NAMES: Record<CharacterId, string> = {
+  knight: 'Caballero Errante',
+  demon: 'Caballero Demoníaco',
+  barbarian: 'Bárbaro del Hacha',
+  princess: 'Princesa Guerrera',
+};
+
+export function createFighter(
+  id: 'player' | 'enemy',
+  x: number,
+  facing: 1 | -1,
+  character: CharacterId = id === 'player' ? 'knight' : 'demon'
+): Fighter {
   return {
     id,
-    name: id === 'player' ? 'Caballero Errante' : 'Caballero Demoníaco',
+    character,
+    name: CHARACTER_NAMES[character],
     x,
     y: 0,
     vx: 0,
@@ -255,12 +269,19 @@ export function createFighter(id: 'player' | 'enemy', x: number, facing: 1 | -1)
   };
 }
 
-export function createDuelState(aiStyle: AIStyle, seed = 47): DuelState {
+export function createDuelState(
+  aiStyle: AIStyle,
+  seed = 47,
+  playerCharacter: CharacterId = 'knight',
+  enemyCharacter: CharacterId = 'demon'
+): DuelState {
   return {
     tick: 0,
     aiStyle,
-    player: createFighter('player', 340, 1),
-    enemy: createFighter('enemy', 780, -1),
+    playerCharacter,
+    enemyCharacter,
+    player: createFighter('player', 340, 1, playerCharacter),
+    enemy: createFighter('enemy', 780, -1, enemyCharacter),
     hitstopTicks: 0,
     cameraShake: 0,
     particles: [],
@@ -777,7 +798,7 @@ function advanceFighterPhysics(state: DuelState, fighter: Fighter) {
       } else if (fighter.state === 'attack' && fighter.activeMove?.kind === 'plunge') {
         fighter.vx = 0;
         spawnParticles(state, fighter.x, 8, 1, 'dust', '#94A3B8', 0, 'ground');
-        spawnParticles(state, fighter.x, 4, 1, 'shockwave', 'rgba(251, 191, 36, 0.75)', 0, fighter.id === 'player' ? 'player' : 'enemy');
+        spawnParticles(state, fighter.x, 4, 1, 'shockwave', 'rgba(251, 191, 36, 0.75)', 0, fighter.character === 'demon' ? 'enemy' : 'player');
       }
     }
   }
@@ -930,7 +951,7 @@ function resolveCombatInteractions(state: DuelState) {
       arenaAudio.playParry();
       const contactX = (attacker.x + defender.x) * 0.5;
       const contactY = defender.parryHeight === 'high' ? 132 : defender.parryHeight === 'low' ? 52 : 96;
-      const parryVariant = defender.id === 'player' ? 'player' : 'enemy';
+      const parryVariant = defender.character === 'demon' ? 'enemy' : 'player';
       spawnParticles(state, contactX, contactY, 1, 'parryRing', '#FDE68A', 0, parryVariant);
       spawnParticles(state, contactX, contactY, 1, 'starFlare', '#FFFFFF', 0, parryVariant);
       spawnParticles(state, contactX, contactY, 1, 'spark', '#FBBF24', -attacker.facing, parryVariant);
@@ -961,7 +982,7 @@ function resolveCombatInteractions(state: DuelState) {
     defender.activeMove = null;
     defender.vx = attacker.facing * (m.knockback * 0.14);
 
-    const attackerVariant = attacker.id === 'player' ? 'player' : 'enemy';
+    const attackerVariant = attacker.character === 'demon' ? 'enemy' : 'player';
     const hitY = m.height === 'high' ? 124 : m.height === 'low' ? 52 : 92;
 
     if (defender.hp <= 0) {
