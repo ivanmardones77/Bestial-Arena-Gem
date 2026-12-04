@@ -1,0 +1,348 @@
+{
+  "version": "ARENA 0.1",
+  "coreSource": "BESTIAL V6.3",
+  "originalEngineFileHashes": {
+    "catalog.js": "ec6cbd5407e0dd41372c071bfedc9363276222e0fa5bdc510e756d27ddeec425",
+    "core.js": "271427edd2d21fac5892a9ecf49f654a3bd378f9ae9802f4d33541f1ac3680b6",
+    "duel.js": "acd926d4425ada2104603f08b79949343e949811843939e5fa97b2a5a371c4b0",
+    "actions_v63.js": "c102ce41ad216045a759872a04a623f000600d8a62230b1a3b556417308220d2",
+    "fencing_v6.js": "8361de0fe4372910b581f1bda3ebfe7d37fd1ec40181e8be1a72d0c081fb504a",
+    "turn_data.js": "74bf720202bfc226e76feb98ffc126bc8046b2d092bee629a0d750c7e2a9cedb"
+  },
+  "sourceUnchanged": true,
+  "backgroundSha256": "38098268592c7024f95841e51b06ddaf480b179b28c3e8885ceb494b2c4706a5",
+  "simulation": {
+    "checks": [
+      {
+        "name": "AI vs idle balanced 47",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 737,
+          "attacks": 5
+        }
+      },
+      {
+        "name": "AI vs idle balanced 91",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 819,
+          "attacks": 5
+        }
+      },
+      {
+        "name": "AI vs idle balanced 201",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 598,
+          "attacks": 4
+        }
+      },
+      {
+        "name": "AI vs idle aggressive 47",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 1149,
+          "attacks": 8
+        }
+      },
+      {
+        "name": "AI vs idle aggressive 91",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 819,
+          "attacks": 5
+        }
+      },
+      {
+        "name": "AI vs idle aggressive 201",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 738,
+          "attacks": 5
+        }
+      },
+      {
+        "name": "AI vs idle defensive 47",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 756,
+          "attacks": 5
+        }
+      },
+      {
+        "name": "AI vs idle defensive 91",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 421,
+          "attacks": 2
+        }
+      },
+      {
+        "name": "AI vs idle defensive 201",
+        "pass": true,
+        "result": {
+          "result": "defeat",
+          "ticks": 624,
+          "attacks": 4
+        }
+      },
+      {
+        "name": "replacement sword geometry 1 distance 98",
+        "pass": true,
+        "result": {
+          "hp": 4,
+          "hit": 1
+        }
+      },
+      {
+        "name": "replacement sword geometry 1 distance 120",
+        "pass": true,
+        "result": {
+          "hp": 4,
+          "hit": 1
+        }
+      },
+      {
+        "name": "replacement sword geometry 1 distance 160",
+        "pass": true,
+        "result": {
+          "hp": 4,
+          "hit": 1
+        }
+      },
+      {
+        "name": "replacement sword geometry 1 distance 230",
+        "pass": true,
+        "result": {
+          "hp": 5,
+          "hit": 0
+        }
+      },
+      {
+        "name": "replacement sword geometry -1 distance 98",
+        "pass": true,
+        "result": {
+          "hp": 4,
+          "hit": 1
+        }
+      },
+      {
+        "name": "replacement sword geometry -1 distance 120",
+        "pass": true,
+        "result": {
+          "hp": 4,
+          "hit": 1
+        }
+      },
+      {
+        "name": "replacement sword geometry -1 distance 160",
+        "pass": true,
+        "result": {
+          "hp": 4,
+          "hit": 1
+        }
+      },
+      {
+        "name": "replacement sword geometry -1 distance 230",
+        "pass": true,
+        "result": {
+          "hp": 5,
+          "hit": 0
+        }
+      },
+      {
+        "name": "held K arms exactly once 1",
+        "pass": true,
+        "result": 2
+      },
+      {
+        "name": "timed parry prevents actual strike 1",
+        "pass": true,
+        "result": {
+          "hp": 5,
+          "pose": "low"
+        }
+      },
+      {
+        "name": "early held K cannot prevent delayed strike 1",
+        "pass": true,
+        "result": 4
+      },
+      {
+        "name": "held K arms exactly once -1",
+        "pass": true,
+        "result": 2
+      },
+      {
+        "name": "timed parry prevents actual strike -1",
+        "pass": true,
+        "result": {
+          "hp": 5,
+          "pose": "low"
+        }
+      },
+      {
+        "name": "early held K cannot prevent delayed strike -1",
+        "pass": true,
+        "result": 4
+      },
+      {
+        "name": "mixed controls balanced 1",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 832,
+          "playerHP": 2,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls balanced 2",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 292,
+          "playerHP": 5,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls balanced 3",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 292,
+          "playerHP": 5,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls balanced 4",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 369,
+          "playerHP": 5,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls aggressive 1",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 426,
+          "playerHP": 4,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls aggressive 2",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 292,
+          "playerHP": 5,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls aggressive 3",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 570,
+          "playerHP": 1,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls aggressive 4",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 479,
+          "playerHP": 3,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls defensive 1",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 596,
+          "playerHP": 3,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls defensive 2",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 619,
+          "playerHP": 1,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls defensive 3",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 378,
+          "playerHP": 4,
+          "enemyHP": 0
+        }
+      },
+      {
+        "name": "mixed controls defensive 4",
+        "pass": true,
+        "result": {
+          "result": "victory",
+          "ticks": 597,
+          "playerHP": 3,
+          "enemyHP": 0
+        }
+      }
+    ],
+    "passed": 35,
+    "total": 35,
+    "victories": 12
+  },
+  "browser": {
+    "passed": [
+      "desktop start, 19 atlas decode, no horizontal overflow",
+      "keyboard movement and held K single attempt",
+      "pause freezes simulation and resume",
+      "victory screen and replay resets HP",
+      "portrait start, 19 atlas decode, no horizontal overflow",
+      "portrait touch controls visible and reachable",
+      "portrait simultaneous pointer inputs, cancel/up cleanup",
+      "landscape start, 19 atlas decode, no horizontal overflow",
+      "landscape touch controls visible and reachable",
+      "landscape simultaneous pointer inputs, cancel/up cleanup",
+      "small_landscape start, 19 atlas decode, no horizontal overflow",
+      "small_landscape touch controls visible and reachable",
+      "small_landscape simultaneous pointer inputs, cancel/up cleanup",
+      "small_portrait start, 19 atlas decode, no horizontal overflow",
+      "small_portrait touch controls visible and reachable",
+      "small_portrait simultaneous pointer inputs, cancel/up cleanup"
+    ],
+    "pageErrors": [],
+    "limitations": [
+      "Legacy raster sheets absent; standalone renderer uses V6 replacement poses, optional original import for locomotion.",
+      "Chromium emulation, no physical iOS/Android or Mac test.",
+      "Result screen test forces terminal result; combat simulation separately tested."
+    ]
+  }
+}

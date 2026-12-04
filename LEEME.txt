@@ -1,0 +1,15 @@
+BESTIAL ARENA 0.1 — EL CLAUSTRO OLVIDADO
+========================================
+Edición independiente de duelo local jugador vs IA.
+
+ORDENADOR: descomprime el ZIP y abre index.html con un navegador moderno.
+No requiere servidor, npm, instalación, cuenta ni conexión externa.
+MÓVIL: si el visor de archivos no ejecuta HTML, publica index.html en un alojamiento estático y abre la URL en Safari/Chrome. La interfaz funciona en vertical y horizontal; horizontal recomendado.
+
+A/D o flechas: desplazamiento. Espacio: salto. J: ataque/combo. K: parada de precisión (una pulsación por golpe; mantener no protege). I: estocada. L: esquiva. S: agacharse.
+Mayús+J: fuerte. Mayús+I: alto. S+J: bajo/picado. S+L: deslizamiento. E: empujón. F: remate si el rival tiene 1 PV. 1/2/3: ritmo de desplazamiento. P/Esc: pausa.
+Móvil: botones táctiles simultáneos; combina dirección/agacharse con ataque. Correr alterna ritmo. Alto, Fuerte, Empujón y Remate tienen acceso directo.
+
+Motor V6.3 preservado en el HTML, con adaptador Arena separado. El escenario aportado está integrado. Los 19 atlas de V6/V6.3 están incorporados (114 recortes de origen; la pose duplicada de guardia rota no se utiliza). Los atlas antiguos de locomoción y tajos no estaban disponibles; el modo autónomo usa poses de sustitución reales V6 y la geometría de ataque adaptada. La marcha y el giro son aproximaciones visuales, no la locomoción original completa. En Opciones puedes seleccionar la carpeta del juego original para recuperar los atlas compatibles de locomoción/transiciones. La importación es local, no transmite archivos, no altera la instalación original. Los ataques conservan el arte de esta edición.
+
+No se ha modificado la rama de desarrollo V6.3/V7. No hay créditos adicionales. Sin multijugador online: es 1 jugador contra IA. Tres estilos de rival. QA.json contiene los resultados de las pruebas; pruebas de interfaz en Chromium emulado, no en dispositivos físicos. El acceso file:// estaba bloqueado por la política del Chromium de pruebas; se probó el HTML autocontenido exacto cargando sus bytes en el navegador.
